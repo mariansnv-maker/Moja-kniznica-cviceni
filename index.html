@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Moja knižnica cvičení</title>
+<meta name="theme-color" content="#2D6A4F">
+<meta name="description" content="Moja knižnica cvičebných videí z YouTube, Facebooku a ďalších.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: one mobile-first column — section tabs, sticky search + filter strip, then a stack of cards; add/edit opens as a bottom sheet. */
+:root{
+  --bg:#F2F4F3; --surface:#FFFFFF; --sunk:#E6EAE8; --line:#D3D9D6;
+  --ink:#17201C; --muted:#5B6862; --accent:#2D6A4F; --accent-ink:#FFFFFF; --accent-soft:#DCEBE3;
+  --gold:#B7791F; --gold-soft:#F6EBD9; --danger:#B4372F;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121816; --surface:#1A221F; --sunk:#222C28; --line:#2F3B36;
+  --ink:#E8EEEB; --muted:#9AA9A2; --accent:#6FBF94; --accent-ink:#0E1A14; --accent-soft:#1F3A2D;
+  --gold:#E0A84A; --gold-soft:#3A2E1A; --danger:#E5776E; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink);margin:0;padding:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{font-family:var(--body);font-size:15px;line-height:1.45;padding-top:env(safe-area-inset-top,0px)}
+.wrap{max-width:760px;margin:0 auto;padding-inline:16px;padding-block:0 96px}
+header.top{padding-block:20px 6px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.topr{display:flex;align-items:center;gap:8px}
+h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1;margin:0;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}
+.count{font-family:var(--display);font-size:15px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;border-bottom:1px solid var(--line);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.tabs::after{content:"";flex:none;width:24px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;font:700 15px var(--display);letter-spacing:.05em;text-transform:uppercase;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:10px 8px 8px;cursor:pointer;white-space:nowrap}
+.tab .n{font-weight:600;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px 10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.search{display:flex;gap:8px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font:600 13px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.filters select{padding:8px 8px;font-size:13px}
+.favbtn{font:600 13px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:8px 12px;cursor:pointer}
+.favbtn[aria-pressed="true"]{color:var(--gold);border-color:var(--gold)}
+.formgroups{display:flex;flex-direction:column;gap:10px}
+.fgroup{display:flex;flex-direction:column;gap:5px}
+.gname{font-size:11.5px;font-weight:600;color:var(--accent);letter-spacing:.05em;text-transform:uppercase}
+.opt{text-transform:none;letter-spacing:0;font-weight:400}
+.cchip{display:inline-flex;align-items:stretch}
+.cchip .chip{border-radius:999px 0 0 999px;border-right:0}
+.cchip .x{font:600 13px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:0 999px 999px 0;padding:0 10px;cursor:pointer}
+.cchip .x.confirm{color:var(--accent-ink);background:var(--danger);border-color:var(--danger)}
+.addcustom{display:flex;gap:6px;margin-top:2px}
+.addcustom input{padding:7px 10px;font-size:14px}
+.addcustom .btn{padding:7px 12px;flex:none}
+.authorlink{font:inherit;color:var(--muted);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.authorlink:hover{color:var(--accent);text-decoration-color:var(--accent)}
+.list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card-top{display:flex;gap:10px;align-items:flex-start}
+.plat{flex:none;width:38px;height:38px;border-radius:8px;display:grid;place-items:center;font:700 13px var(--display);letter-spacing:.04em;color:#fff}
+.plat.yt{background:#C4302B}.plat.fb{background:#1D5BBF}.plat.ig{background:#A3367F}.plat.tt{background:#2B2B2B}.plat.sp{background:#16843F}.plat.ap{background:#7D3CB5}.plat.ot{background:#5B6862}
+.ttl{min-width:0;flex:1}
+.ttl h2{font:600 16px/1.3 var(--body);margin:0;overflow-wrap:anywhere}
+.ttl .by{color:var(--muted);font-size:13px}
+.star{flex:none;background:none;border:0;cursor:pointer;font-size:20px;line-height:1;color:var(--line);padding:4px}
+.star[aria-pressed="true"]{color:var(--gold)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}
+.tag{background:var(--sunk);color:var(--ink);border-radius:6px;padding:3px 8px;font-weight:500}
+.tag.cat{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tag.ex{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
+.tag.later{background:var(--gold-soft);color:var(--gold);font-weight:600}
+.tag.done{background:transparent;border:1px solid var(--accent);color:var(--accent);font-weight:600}
+.stats{display:flex;gap:14px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.stats b{color:var(--ink);font-weight:600}
+.rate{color:var(--gold);letter-spacing:1px}
+.stats .logged,.stats .logged b{color:var(--accent)}
+.note{font-size:14px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:2px}
+.btn{font:600 14px var(--body);border-radius:8px;padding:9px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted);padding-inline:8px}
+.btn.okbtn{color:var(--accent);border-color:var(--accent);background:transparent;padding-inline:10px}
+.btn.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+.spacer{flex:1}
+.empty{text-align:center;color:var(--muted);padding:48px 16px;border:1px dashed var(--line);border-radius:var(--r);margin-top:12px}
+.empty strong{display:block;color:var(--ink);font:700 20px var(--display);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:8;font:700 16px var(--display);letter-spacing:.06em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:14px 20px;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}
+.scrim{position:fixed;inset:0;background:rgba(10,15,13,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:640px;max-height:92%;overflow-y:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.sheet h3{font:700 22px var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f label,.f .lbl{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.err{color:var(--danger);font-size:13px;min-height:1em}
+.hint{font-size:12.5px;color:var(--muted);min-height:1em}
+.hint.ok{color:var(--accent);font-weight:600}
+.hint.warn{color:var(--gold);font-weight:600}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:30;font-weight:500;max-width:calc(100% - 32px)}
+.notice{font-size:13px;color:var(--muted);background:var(--sunk);border-radius:8px;padding:10px 12px;margin-top:12px}
+.todaybtn{flex:none;font:700 15px var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--gold);border-color:var(--gold);padding-inline:12px}
+.tab.special{color:var(--accent)}
+.tab.special[aria-selected="true"]{color:var(--ink)}
+.sub{margin:0;color:var(--muted);font-size:14px}
+.view{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.newrt{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:6px}
+.rt h2{font:700 20px/1.15 var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0;overflow-wrap:anywhere}
+.rt ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.rt li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);min-width:0}
+.rt .num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font:700 13px var(--body);font-variant-numeric:tabular-nums}
+.rt li a{flex:1;min-width:0;color:var(--ink);text-decoration:none;font-weight:600;overflow-wrap:anywhere}
+.rt li a:hover{color:var(--accent);text-decoration:underline}
+.rt .m{flex:none;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.ib{flex:none;width:32px;height:32px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;cursor:pointer;font:600 14px var(--body);display:grid;place-items:center}
+.ib:disabled{opacity:.35;cursor:default}
+.ib.confirm{width:auto;padding-inline:8px;color:var(--accent-ink);background:var(--danger);border-color:var(--danger)}
+.btn.confirm{color:var(--accent-ink);background:var(--danger);border-color:var(--danger)}
+.picklist{display:flex;flex-direction:column;gap:6px}
+.pk{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font:600 15px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:11px 12px;cursor:pointer}
+.pk[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.pk .ck{font-size:13px;font-weight:600;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-width:0}
+.tile b{display:block;font:700 28px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--ink)}
+.tile span{font-size:12px;color:var(--muted)}
+.strip{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}
+.strip i{display:block;aspect-ratio:1;max-width:100%;border-radius:4px;background:var(--sunk);border:1px solid var(--line)}
+.strip i.on{background:var(--accent);border-color:var(--accent)}
+.strip i.today{outline:2px solid var(--gold);outline-offset:1px}
+.striplbl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.day h3{font:700 16px var(--display);text-transform:uppercase;letter-spacing:.05em;margin:6px 0 4px;color:var(--muted)}
+.entry{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:6px;min-width:0}
+.entry time{flex:none;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;width:40px}
+.entry .t{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.entry .t small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+@media (max-width:480px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.row2{grid-template-columns:1fr}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Moja knižnica cvičení</h1>
+    <div class="topr"><span class="count" id="count">—</span><button type="button" class="ib" id="menuBtn" aria-label="Záloha">⋯</button></div>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sekcie"></nav>
+
+  <div class="bar">
+    <div class="search"><input id="q" type="search" placeholder="Hľadať názov, autora, poznámku…" aria-label="Hľadať"><button class="btn todaybtn" type="button" id="todayBtn" title="Náhodný návrh podľa filtrov">Čo dnes?</button></div>
+    <div class="chips" id="catChips" role="toolbar" aria-label="Kategória"></div>
+    <div class="filters">
+      <select id="fPart" aria-label="Partia tela"></select>
+      <select id="fAuthor" aria-label="Autor"></select>
+      <select id="fPlat" aria-label="Platforma"></select>
+      <select id="fLen" aria-label="Dĺžka">
+        <option value="">Akákoľvek dĺžka</option>
+        <option value="10">do 10 min</option>
+        <option value="20">do 20 min</option>
+        <option value="30">do 30 min</option>
+        <option value="999">nad 30 min</option>
+      </select>
+      <select id="fStatus" aria-label="Stav">
+        <option value="">Všetky stavy</option>
+        <option value="later">Pozrieť neskôr</option>
+        <option value="done">Vyskúšané</option>
+      </select>
+      <button class="favbtn" id="fFav" aria-pressed="false" type="button">★ Obľúbené</button>
+    </div>
+  </div>
+
+  <p class="notice" id="notice" hidden></p>
+  <div class="list" id="list"></div>
+  <div class="empty" id="empty" hidden></div>
+  <section id="routinesView" class="view" hidden></section>
+  <section id="logView" class="view" hidden></section>
+</div>
+
+<div class="scrim" id="pickScrim" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="pickTitle">
+    <h3 id="pickTitle">Pridať do zostavy</h3>
+    <p class="sub" id="pickItem"></p>
+    <div class="picklist" id="pickList"></div>
+    <div class="addcustom"><input id="newRt" type="text" maxlength="50" placeholder="Názov novej zostavy, napr. Ranná rutina" aria-label="Názov novej zostavy"><button type="button" class="btn" id="newRtBtn">Vytvoriť</button></div>
+    <span class="hint" id="pickHint"></span>
+    <div class="actions"><span class="spacer"></span><button type="button" class="btn primary" id="pickClose">Hotovo</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="todayScrim" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="todayTitle">
+    <h3 id="todayTitle">Čo dnes?</h3>
+    <p class="sub" id="todaySub"></p>
+    <div id="todayBody"></div>
+    <div class="actions"><button type="button" class="btn" id="todayAgain">↻ Iný návrh</button><span class="spacer"></span><button type="button" class="btn ghost" id="todayClose">Zavrieť</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="bkScrim" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="bkTitle">
+    <h3 id="bkTitle">Záloha</h3>
+    <p class="sub">Všetko je uložené len v tomto telefóne. Občas si stiahni zálohu, aby si o záznamy neprišiel pri výmene telefónu alebo vymazaní dát prehliadača.</p>
+    <p class="sub" id="bkInfo"></p>
+    <div class="actions">
+      <button type="button" class="btn primary" id="bkExport">⬇ Stiahnuť zálohu</button>
+      <button type="button" class="btn" id="bkImportBtn">⬆ Obnoviť zo zálohy</button>
+      <input type="file" id="bkFile" accept="application/json,.json" hidden>
+    </div>
+    <span class="hint" id="bkHint"></span>
+    <div class="actions"><span class="spacer"></span><button type="button" class="btn ghost" id="bkClose">Zavrieť</button></div>
+  </div>
+</div>
+
+<button class="fab" id="addBtn" type="button" hidden>+ Pridať</button>
+
+<div class="scrim" id="scrim" hidden>
+  <form class="sheet" id="form" novalidate>
+    <h3 id="formTitle">Nový záznam</h3>
+    <div class="f"><label for="iUrl">Odkaz</label><input id="iUrl" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Sem vlož skopírovaný odkaz" required><span class="hint" id="urlHint"></span></div>
+    <div class="f"><label for="iTitle">Názov</label><input id="iTitle" type="text" placeholder="Napr. Ranná mobilita chrbta" required></div>
+    <div class="row2">
+      <div class="f"><label for="iAuthor">Autor / kanál</label><input id="iAuthor" type="text" list="authorList" autocomplete="off" placeholder="Napr. @trener.jano"><datalist id="authorList"></datalist></div>
+      <div class="f"><label for="iPlat">Platforma</label><select id="iPlat"></select></div>
+    </div>
+    <div class="row2">
+      <div class="f"><label for="iSec">Sekcia</label><select id="iSec"></select></div>
+      <div class="f"><label for="iStatus">Stav</label><select id="iStatus"><option value="later">Pozrieť neskôr</option><option value="done">Vyskúšané</option><option value="">Bez stavu</option></select></div>
+    </div>
+    <div class="f"><span class="lbl" id="catLbl">Forma cvičenia <span class="opt">(môžeš vybrať viac)</span></span><div class="formgroups" id="iForms"></div></div>
+    <div class="f" id="partsField"><span class="lbl">Partia tela</span><div class="picks" id="iParts"></div></div>
+    <div class="row2">
+      <div class="f"><label for="iMin">Dĺžka (min)</label><input id="iMin" type="number" min="1" max="600" inputmode="numeric"></div>
+      <div class="f" id="levelField"><label for="iLevel">Náročnosť</label><select id="iLevel"></select></div>
+    </div>
+    <div class="f"><label for="iRate">Hodnotenie</label><select id="iRate"><option value="0">Bez hodnotenia</option><option value="1">★</option><option value="2">★★</option><option value="3">★★★</option><option value="4">★★★★</option><option value="5">★★★★★</option></select></div>
+    <div class="f"><label for="iNote">Poznámka</label><textarea id="iNote" rows="2" placeholder="Čo sa ti páčilo, na čo si dať pozor…"></textarea></div>
+    <div class="err" id="formErr"></div>
+    <div class="actions">
+      <button class="btn danger" type="button" id="delBtn" hidden>Zmazať</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" type="button" id="cancelBtn">Zrušiť</button>
+      <button class="btn primary" type="submit" id="saveBtn">Uložiť</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ---------- lokálne úložisko v telefóne (náhrada databázy z Claude) ---------- */
+const SEED={
+  videos:{
+    "cd6yy8ka7sw7urh4d1q0":{author:"",created:1791644830995,example:false,fav:false,forms:["S vlastnou váhou"],level:"Začiatočník",minutes:0,note:"",parts:[],platform:"yt",rating:0,title:"Nohy",url:"https://youtube.com/shorts/rH6LMtB77hw"},
+    "jj3d3pxa9tibve3shgh1":{author:"",created:1791645463119,example:false,fav:true,forms:["Mobilita"],level:"Začiatočník",minutes:2,note:"",parts:[],platform:"yt",rating:0,title:"Driekova chrbtica",url:"https://youtube.com/shorts/1sWT1Q-S88E"},
+    "ukazka-1":{author:"",created:1,example:true,fav:true,forms:["Mobilita"],level:"Začiatočník",minutes:12,note:"Ukážkový záznam, môžeš ho upraviť alebo zmazať.",parts:["Chrbát","Krk a ramená"],platform:"yt",rating:4,title:"Ranná mobilita chrbta",url:"https://www.youtube.com/results?search_query=rann%C3%A1+mobilita+chrbta"},
+    "ukazka-2":{author:"",created:2,example:true,fav:false,forms:["Kettlebell"],level:"Mierne pokročilý",minutes:25,note:"Ukážkový záznam.",parts:["Celé telo","Nohy"],platform:"yt",rating:5,title:"Celotelový tréning s kettlebellom",url:"https://www.youtube.com/results?search_query=kettlebell+full+body+workout"},
+    "ukazka-3":{author:"",created:3,example:true,fav:false,forms:["Strečing"],level:"Začiatočník",minutes:8,note:"Ukážkový záznam.",parts:["Boky a zadok","Chrbát"],platform:"fb",rating:0,title:"Strečing po práci na sedenie",url:"https://www.facebook.com/search/videos/?q=stre%C4%8Ding"}
+  },
+  routines:{},settings:{}
+};
+const Store=(()=>{
+  const KEY="kc_data_v1";
+  let data=null;
+  try{data=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(!data||typeof data!=="object"||!data.videos)data=JSON.parse(JSON.stringify(SEED));
+  ["videos","routines","settings"].forEach(k=>{if(!data[k]||typeof data[k]!=="object")data[k]={}});
+  const listeners=[];
+  function persist(){
+    try{localStorage.setItem(KEY,JSON.stringify(data))}
+    catch(e){const err=new Error("quota");err.code="quota_exceeded";throw err}
+  }
+  function emit(){listeners.forEach(f=>{try{f()}catch(e){console.error(e)}})}
+  function commit(fn){const backup=JSON.stringify(data);fn();try{persist()}catch(e){data=JSON.parse(backup);throw e}emit()}
+  try{persist()}catch{}
+  const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  function docRef(c,id){return{
+    async update(p){if(!data[c][id])throw new Error("missing");commit(()=>{data[c][id]={...data[c][id],...p}})},
+    async set(v){commit(()=>{data[c][id]={...v}})},
+    async delete(){commit(()=>{delete data[c][id]})},
+    onSnapshot(cb){const run=()=>{const v=data[c][id];cb({exists:!!v,data:()=>v})};listeners.push(run);run()}
+  }}
+  function collection(c){return{
+    doc:id=>docRef(c,id),
+    async add(v){const id=uid();commit(()=>{data[c][id]={...v}});return{id}},
+    orderBy(field,dir){return{onSnapshot(cb){const run=()=>{
+      const docs=Object.entries(data[c]).map(([id,v])=>({id,data:()=>v}))
+        .sort((a,b)=>((+a.data()[field]||0)-(+b.data()[field]||0))*(dir==="desc"?-1:1));
+      cb({docs})};listeners.push(run);run()}}}
+  }}
+  return{
+    collection,
+    doc(path){const[c,id]=path.split("/");return docRef(c,id)},
+    exportData(){return{app:"kniznica-cviceni",version:1,exported:new Date().toISOString(),data}},
+    importData(obj){
+      const d=obj&&obj.data?obj.data:obj;
+      if(!d||typeof d!=="object"||!d.videos||typeof d.videos!=="object")throw new Error("Súbor nie je záloha knižnice.");
+      commit(()=>{data={videos:d.videos,routines:d.routines||{},settings:d.settings||{}}});
+      return Object.keys(d.videos).length;
+    },
+    count(){return Object.keys(data.videos).length}
+  };
+})();
+
+const SECTIONS=[
+  {k:"cvicenie",name:"Cvičenie",label:"Forma cvičenia",body:true,groups:[
+    ["Silové",["S vlastnou váhou","S činkami","Kettlebell","Odporové gumy","TRX / závesný tréning","Funkčný tréning"]],
+    ["Kondičné",["HIIT / Tabata","Aerobik a tanec","Švihadlo","Chôdza a beh"]],
+    ["Telo a myseľ",["Joga","Pilates","Tai-chi","Čchi-kung","Dychové cvičenia","Meditácia a relaxácia"]],
+    ["Pohyblivosť",["Mobilita","Strečing","Valec a automasáž"]],
+    ["Zdravotné",["Rehabilitácia","Zdravotné cvičenie chrbtice","Kompenzačné cvičenie","Fitlopta a overball","Panvové dno"]],
+    ["Ostatné",["Rozcvička","Iné"]]]},
+  {k:"spanok",name:"Spánok a relax",label:"Typ",groups:[
+    ["",["Vedené zaspávanie","Príbehy na spanie","Relaxačná hudba","Zvuky prírody a biely šum","Vedená meditácia","Upokojujúce dýchanie"]]]},
+  {k:"hudba",name:"Hudba na cvičenie",label:"Na čo",groups:[
+    ["",["Rozcvička","Silový tréning","Beh a kardio","HIIT","Joga a strečing","Ochladenie"]]]},
+  {k:"vedomosti",name:"Vedomosti",label:"Formát a téma",groups:[
+    ["Formát",["Podcast","Článok a blog","Video prednáška","Kniha"]],
+    ["Téma",["Zaujímavosti a štúdie","Technika cvikov","Výživa a pitný režim","Regenerácia a spánok","Prevencia zranení","Vybavenie a pomôcky","Motivácia"]]]},
+  {k:"programy",name:"Programy a výzvy",label:"Typ",groups:[
+    ["",["Výzva (napr. 30 dní)","Tréningový plán","Séria videí"]]]}
+];
+const SEC=Object.fromEntries(SECTIONS.map(s=>[s.k,s]));
+const PARTS=["Celé telo","Chrbát","Krk a ramená","Hrudník","Ruky","Brucho / core","Boky a zadok","Nohy","Kolená"];
+const PLATS={yt:"YouTube",fb:"Facebook",ig:"Instagram",tt:"TikTok",sp:"Spotify",ap:"Apple Podcasts",ot:"Web / iné"};
+const PLAT_SHORT={yt:"YT",fb:"FB",ig:"IG",tt:"TT",sp:"SP",ap:"AP",ot:"WEB"};
+const LEVELS=["Začiatočník","Mierne pokročilý","Pokročilý"];
+const STATUS={later:["Pozrieť neskôr","later"],done:["Vyskúšané ✓","done"]};
+// staré záznamy (kategória + náradie) → formy
+const OLD_CAT={"Sila":"S vlastnou váhou","Mobilita":"Mobilita","Strečing":"Strečing","Kardio / HIIT":"HIIT / Tabata","Joga":"Joga","Core":"S vlastnou váhou","Rozcvička":"Rozcvička","Rehabilitácia":"Rehabilitácia","Iné":"Iné"};
+const OLD_EQ={"Činky":"S činkami","Kettlebell":"Kettlebell","Odporová guma":"Odporové gumy","TRX":"TRX / závesný tréning"};
+function formsOf(v){
+  if(Array.isArray(v.forms))return v.forms;
+  if(OLD_EQ[v.equipment])return[OLD_EQ[v.equipment]];
+  return v.category?[OLD_CAT[v.category]||"Iné"]:[];
+}
+const secOf=v=>SEC[v.section]?v.section:"cvicenie";
+const authorKey=a=>String(a||"").trim().toLowerCase();
+const norm=s=>String(s||"").trim().toLowerCase();
+
+const $=id=>document.getElementById(id);
+const state={items:[],custom:{},routines:[],sec:"cvicenie",view:"sec",cat:"",q:"",part:"",author:"",plat:"",len:"",status:"",fav:false,canWrite:true,editing:null,confirmDel:false,pendingDel:"",
+  pickItem:null,rtDel:"",rtRename:"",logDel:"",lastPick:"",busy:false};
+try{const s=localStorage.getItem("kc_sec");if(SEC[s])state.sec=s;const v=localStorage.getItem("kc_view");if(v==="zostavy"||v==="dennik")state.view=v}catch{}
+let db=null,col=null,settingsRef=null,rcol=null;
+const LOG_SECTIONS=new Set(["cvicenie","programy"]);
+const logOf=v=>Array.isArray(v?.log)?v.log.filter(n=>typeof n==="number"):[];
+const DAY=86400000;
+function dayStart(ts){const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()}
+function relDay(ts){const d=Math.round((dayStart(Date.now())-dayStart(ts))/DAY);if(d<=0)return"dnes";if(d===1)return"včera";if(d<5)return`pred ${d} dňami`;return new Date(ts).toLocaleDateString("sk-SK",{day:"numeric",month:"numeric"})}
+const times=n=>n===1?"1×":`${n}×`;
+
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function safeUrl(u){try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:"#"}catch{return "#"}}
+function detectPlat(u){u=(u||"").toLowerCase();if(/youtu\.?be/.test(u))return"yt";if(/facebook\.com|fb\.watch/.test(u))return"fb";if(/instagram\.com/.test(u))return"ig";if(/tiktok\.com/.test(u))return"tt";if(/spotify\.com|spoti\.fi/.test(u))return"sp";if(/podcasts\.apple\.com/.test(u))return"ap";return"ot"}
+function opt(sel,list,first){sel.innerHTML=(first?`<option value="">${first}</option>`:"")+list.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("")}
+
+opt($("fPart"),PARTS,"Všetky partie");
+$("fPlat").innerHTML='<option value="">Všetky platformy</option>'+Object.entries(PLATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+$("iPlat").innerHTML=Object.entries(PLATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+$("iSec").innerHTML=SECTIONS.map(s=>`<option value="${s.k}">${s.name}</option>`).join("");
+opt($("iLevel"),LEVELS);
+$("iParts").innerHTML=PARTS.map((p,i)=>`<button type="button" class="chip" aria-pressed="false" data-p="${p}" id="pp${i}">${p}</button>`).join("");
+$("iParts").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")==="true"?"false":"true")});
+
+/* ---------- kategórie: pevné + vlastné ---------- */
+const customOf=k=>Array.isArray(state.custom[k])?state.custom[k]:[];
+function knownCats(k){return[...SEC[k].groups.flatMap(g=>g[1]),...customOf(k)]}
+
+function renderFormCats(keep){
+  const k=$("iSec").value;const s=SEC[k];
+  const selected=new Set(keep||[...document.querySelectorAll("#iForms .chip[aria-pressed=true]")].map(c=>c.dataset.f));
+  $("catLbl").innerHTML=`${esc(s.label)} <span class="opt">(môžeš vybrať viac)</span>`;
+  let gi=0;
+  const groups=s.groups.map(([g,list])=>`<div class="fgroup">${g?`<span class="gname">${esc(g)}</span>`:""}<div class="picks">${list.map((f,i)=>`<button type="button" class="chip" aria-pressed="${selected.has(f)}" data-f="${esc(f)}" id="ff${gi}_${i}">${esc(f)}</button>`).join("")}</div></div>`,gi++).join("");
+  const cust=customOf(k);
+  // kategórie, ktoré má upravovaný záznam, ale už nie sú v zozname (napr. zmazaná vlastná)
+  const orphan=[...selected].filter(f=>!knownCats(k).includes(f));
+  const custHtml=`<div class="fgroup"><span class="gname">Vlastné</span><div class="picks" id="customPicks">${
+    cust.map((f,i)=>`<span class="cchip"><button type="button" class="chip" aria-pressed="${selected.has(f)}" data-f="${esc(f)}" id="cf${i}">${esc(f)}</button>${state.canWrite?`<button type="button" class="x${state.pendingDel===f?" confirm":""}" data-del="${esc(f)}" aria-label="Zmazať kategóriu ${esc(f)}">${state.pendingDel===f?"Zmazať?":"×"}</button>`:""}</span>`).join("")
+    +orphan.map((f,i)=>`<button type="button" class="chip" aria-pressed="true" data-f="${esc(f)}" id="of${i}">${esc(f)}</button>`).join("")
+    }</div>${state.canWrite?`<div class="addcustom"><input id="iCustom" type="text" maxlength="40" placeholder="Pridať vlastnú kategóriu…" aria-label="Nová vlastná kategória"><button type="button" class="btn" id="addCustomBtn">Pridať</button></div><span class="hint" id="customHint"></span>`:""}</div>`;
+  $("iForms").innerHTML=groups+custHtml;
+  $("partsField").hidden=!s.body;$("levelField").hidden=!s.body;
+}
+$("iSec").addEventListener("change",()=>{state.pendingDel="";renderFormCats([])});
+$("iForms").addEventListener("click",async e=>{
+  const x=e.target.closest(".x");
+  if(x){
+    const f=x.dataset.del;
+    if(state.pendingDel!==f){state.pendingDel=f;renderFormCats();return}
+    state.pendingDel="";await saveCustom($("iSec").value,customOf($("iSec").value).filter(c=>c!==f));
+    renderFormCats();toast(`Kategória „${f}“ zmazaná. Videá ju ponechajú.`);return;
+  }
+  if(e.target.id==="addCustomBtn"){addCustom();return}
+  const b=e.target.closest(".chip");if(b){b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")==="true"?"false":"true");if(state.pendingDel){state.pendingDel="";renderFormCats()}}
+});
+$("iForms").addEventListener("keydown",e=>{if(e.target.id==="iCustom"&&e.key==="Enter"){e.preventDefault();addCustom()}});
+async function addCustom(){
+  const k=$("iSec").value;const inp=$("iCustom");const name=(inp.value||"").replace(/\s+/g," ").trim();const h=$("customHint");
+  if(!name){h.textContent="Napíš názov kategórie.";h.className="hint warn";return}
+  const exist=knownCats(k).find(c=>norm(c)===norm(name));
+  if(exist){const b=[...document.querySelectorAll("#iForms .chip")].find(c=>c.dataset.f===exist);if(b)b.setAttribute("aria-pressed","true");inp.value="";h.textContent=`„${exist}“ už existuje, označil som ju.`;h.className="hint ok";return}
+  const keep=[...document.querySelectorAll("#iForms .chip[aria-pressed=true]")].map(c=>c.dataset.f).concat(name);
+  const ok=await saveCustom(k,[...customOf(k),name]);
+  if(!ok){h.textContent="Kategóriu sa nepodarilo uložiť.";h.className="hint warn";return}
+  renderFormCats(keep);$("customHint").textContent=`Pridané: „${name}“`;$("customHint").className="hint ok";
+}
+async function saveCustom(k,list){
+  if(!settingsRef)return false;
+  const next={...state.custom,[k]:list};
+  try{await settingsRef.set({cats:next});state.custom=next;return true}catch{return false}
+}
+
+/* ---------- filtre a zoznam ---------- */
+function secItems(){return state.items.filter(v=>secOf(v)===state.sec)}
+
+function renderTabs(){
+  const c={};state.items.forEach(v=>c[secOf(v)]=(c[secOf(v)]||0)+1);
+  const week=logEntries().filter(e=>e.ts>=weekStart()).length;
+  $("tabs").innerHTML=SECTIONS.map(s=>`<button type="button" role="tab" class="tab" data-s="${s.k}" aria-selected="${state.view==="sec"&&state.sec===s.k}">${s.name} <span class="n">${c[s.k]||0}</span></button>`).join("")
+    +`<button type="button" role="tab" class="tab special" data-v="zostavy" aria-selected="${state.view==="zostavy"}">Zostavy <span class="n">${state.routines.length}</span></button>`
+    +`<button type="button" role="tab" class="tab special" data-v="dennik" aria-selected="${state.view==="dennik"}">Denník <span class="n">${week}</span></button>`;
+  const sel=$("tabs").querySelector('[aria-selected="true"]');const T=$("tabs");
+  if(sel){const l=sel.offsetLeft,r=l+sel.offsetWidth;if(l<T.scrollLeft+16)T.scrollLeft=Math.max(0,l-16);else if(r>T.scrollLeft+T.clientWidth-24)T.scrollLeft=r-T.clientWidth+40}
+}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;
+  if(b.dataset.v){if(state.view===b.dataset.v)return;state.view=b.dataset.v;state.rtDel="";state.rtRename="";state.logDel=""}
+  else{if(state.view==="sec"&&b.dataset.s===state.sec)return;
+    if(b.dataset.s!==state.sec){state.sec=b.dataset.s;state.cat="";state.part="";state.author="";$("fPart").value=""}
+    state.view="sec"}
+  try{localStorage.setItem("kc_sec",state.sec);localStorage.setItem("kc_view",state.view)}catch{}
+  render();
+});
+
+function renderChips(){
+  const items=secItems();const counts={};items.forEach(v=>formsOf(v).forEach(f=>counts[f]=(counts[f]||0)+1));
+  const known=knownCats(state.sec);const extra=Object.keys(counts).filter(f=>!known.includes(f)).sort((a,b)=>a.localeCompare(b,"sk"));
+  const list=[...known.filter(c=>counts[c]),...extra];
+  if(state.cat&&!counts[state.cat])state.cat="";
+  $("catChips").innerHTML=[["","Všetko",items.length],...list.map(c=>[c,c,counts[c]])].map(([v,l,n])=>`<button type="button" class="chip" data-c="${esc(v)}" aria-pressed="${state.cat===v}">${esc(l)} · ${n}</button>`).join("");
+  $("catChips").setAttribute("aria-label",SEC[state.sec].label);
+  $("fPart").hidden=!SEC[state.sec].body;
+}
+function renderAuthors(){
+  const m=new Map();secItems().forEach(v=>{const k=authorKey(v.author);if(!k)return;const e=m.get(k)||{name:v.author.trim(),n:0};e.n++;m.set(k,e)});
+  const list=[...m.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name,"sk"));
+  if(state.author&&!m.has(state.author))state.author="";
+  $("fAuthor").innerHTML=`<option value="">Všetci autori</option>`+list.map(([k,e])=>`<option value="${esc(k)}">${esc(e.name)} (${e.n})</option>`).join("");
+  $("fAuthor").value=state.author;$("fAuthor").disabled=!list.length;
+}
+function renderAuthorList(){
+  const m=new Map();state.items.forEach(v=>{const k=authorKey(v.author);if(k&&!m.has(k))m.set(k,v.author.trim())});
+  $("authorList").innerHTML=[...m.values()].map(a=>`<option value="${esc(a)}"></option>`).join("");
+}
+
+$("catChips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;state.cat=b.dataset.c;renderChips();renderList()});
+$("q").addEventListener("input",e=>{state.q=e.target.value.trim().toLowerCase();renderList()});
+$("fPart").addEventListener("change",e=>{state.part=e.target.value;renderList()});
+$("fPlat").addEventListener("change",e=>{state.plat=e.target.value;renderList()});
+$("fAuthor").addEventListener("change",e=>{state.author=e.target.value;renderList()});
+$("fLen").addEventListener("change",e=>{state.len=e.target.value;renderList()});
+$("fStatus").addEventListener("change",e=>{state.status=e.target.value;renderList()});
+$("fFav").addEventListener("click",()=>{state.fav=!state.fav;$("fFav").setAttribute("aria-pressed",state.fav);renderList()});
+
+function filtered(){
+  return secItems().filter(v=>{
+    if(state.cat&&!formsOf(v).includes(state.cat))return false;
+    if(state.part&&SEC[state.sec].body&&!(v.parts||[]).includes(state.part))return false;
+    if(state.author&&authorKey(v.author)!==state.author)return false;
+    if(state.plat&&v.platform!==state.plat)return false;
+    if(state.status&&(v.status||"")!==state.status)return false;
+    if(state.fav&&!v.fav)return false;
+    if(state.len){const m=+v.minutes||0,l=+state.len;if(l===999?m<=30:(!m||m>l))return false}
+    if(state.q){const h=[v.title,v.author,v.note,formsOf(v).join(" "),(v.parts||[]).join(" ")].join(" ").toLowerCase();if(!h.includes(state.q))return false}
+    return true});
+}
+
+function card(v){
+  const p=PLATS[v.platform]?v.platform:"ot";const body=SEC[secOf(v)].body;
+  const rate=v.rating?`<span class="rate" aria-label="Hodnotenie ${v.rating} z 5">${"★".repeat(v.rating)}</span>`:"";
+  const st=STATUS[v.status];const lg=logOf(v);const canLog=LOG_SECTIONS.has(secOf(v));
+  const inRt=state.routines.filter(r=>(r.items||[]).includes(v.id)).length;
+  return `<article class="card" data-id="${esc(v.id)}">
+  <div class="card-top">
+    <div class="plat ${p}" title="${PLATS[p]}">${PLAT_SHORT[p]}</div>
+    <div class="ttl"><h2>${esc(v.title)}</h2><div class="by">${authorKey(v.author)?`<button type="button" class="authorlink" data-act="author" title="Zobraziť všetko od autora">${esc(v.author.trim())}</button>`:esc(PLATS[p])}</div></div>
+    ${state.canWrite?`<button class="star" type="button" data-act="fav" aria-pressed="${!!v.fav}" aria-label="Obľúbené">★</button>`:(v.fav?'<span class="star" aria-pressed="true">★</span>':"")}
+  </div>
+  <div class="meta">
+    ${v.example?'<span class="tag ex">Ukážka</span>':""}
+    ${st?`<span class="tag ${st[1]}">${st[0]}</span>`:""}
+    ${formsOf(v).map(f=>`<span class="tag cat">${esc(f)}</span>`).join("")}
+    ${body?(v.parts||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join(""):""}
+  </div>
+  <div class="stats">
+    ${v.minutes?`<span><b>${+v.minutes}</b> min</span>`:""}
+    ${body&&v.level?`<span>${esc(v.level)}</span>`:""}
+    ${rate}
+    ${lg.length?`<span class="logged">Cvičené <b>${times(lg.length)}</b> · ${relDay(Math.max(...lg))}</span>`:""}
+    ${inRt?`<span>V zostavách: <b>${inRt}</b></span>`:""}
+  </div>
+  ${v.note?`<p class="note">${esc(v.note)}</p>`:""}
+  <div class="actions">
+    <a class="btn primary" href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">▶ Otvoriť</a>
+    ${state.canWrite&&canLog?'<button class="btn okbtn" type="button" data-act="did">✓ Cvičil som</button>':""}
+    ${state.canWrite&&!canLog&&v.status!=="done"?'<button class="btn okbtn" type="button" data-act="done">✓ Vyskúšané</button>':""}
+    <span class="spacer"></span>
+    ${state.canWrite?'<button class="btn ghost" type="button" data-act="routine">+ Zostava</button>':""}
+    <button class="btn ghost" type="button" data-act="copy">Kopírovať</button>
+    ${state.canWrite?'<button class="btn ghost" type="button" data-act="edit">Upraviť</button>':""}
+  </div>
+</article>`;
+}
+
+function renderList(){
+  const all=secItems();const list=filtered();
+  $("count").textContent=state.items.length?`${list.length} / ${all.length}`:"";
+  $("list").innerHTML=list.map(card).join("");
+  const e=$("empty");
+  if(!state.items.length&&!db){e.hidden=false;e.innerHTML=`<strong>Načítavam…</strong>`}
+  else if(!all.length){e.hidden=false;e.innerHTML=`<strong>${esc(SEC[state.sec].name)}: zatiaľ prázdne</strong>Pridaj prvý záznam tlačidlom „+ Pridať“ alebo video zdieľaj priamo z YouTube či Facebooku do tejto aplikácie.`}
+  else if(!list.length){e.hidden=false;e.innerHTML=`<strong>Nič nenájdené</strong>Skús zmeniť filtre alebo hľadaný výraz.`}
+  else e.hidden=true;
+}
+function render(){
+  renderTabs();renderAuthorList();
+  const sec=state.view==="sec";
+  document.querySelector(".bar").hidden=!sec;$("list").hidden=!sec;
+  $("routinesView").hidden=state.view!=="zostavy";$("logView").hidden=state.view!=="dennik";
+  $("addBtn").hidden=!(sec&&db&&state.canWrite);
+  if(sec){renderChips();renderAuthors();renderList()}
+  else{$("empty").hidden=true;$("count").textContent="";if(state.view==="zostavy")renderRoutines();else renderLog()}
+  if(!$("pickScrim").hidden)renderPicker();
+  if(!$("todayScrim").hidden)refreshToday();
+}
+
+async function onCardAction(e){
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const cardEl=b.closest(".card");if(!cardEl)return;
+  const id=cardEl.dataset.id;const v=state.items.find(x=>x.id===id);if(!v)return;
+  const a=b.dataset.act;
+  if(a==="copy"){try{await navigator.clipboard.writeText(v.url);toast("Odkaz skopírovaný")}catch{toast("Kopírovanie nie je dostupné, odkaz: "+v.url.slice(0,60))}}
+  if(a==="edit"){closeToday();openForm(v)}
+  if(a==="author"){closeToday();state.author=authorKey(v.author);$("fAuthor").value=state.author;renderList();try{window.scrollTo({top:0})}catch{};toast("Všetko od: "+v.author.trim())}
+  if(a==="fav"&&col){try{await col.doc(id).update({fav:!v.fav})}catch{toast("Nepodarilo sa uložiť")}}
+  if(a==="done"&&col){try{await col.doc(id).update({status:"done"});toast("Označené ako vyskúšané")}catch{toast("Nepodarilo sa uložiť")}}
+  if(a==="did"&&col){if(await logItem(v))toast("Zapísané do denníka ✓")}
+  if(a==="routine")openPicker(v);
+}
+$("list").addEventListener("click",onCardAction);
+$("todayBody").addEventListener("click",onCardAction);
+
+/* ---------- denník cvičenia ---------- */
+async function logItem(v,ts=Date.now()){
+  if(!col||state.busy)return false;state.busy=true;
+  try{await col.doc(v.id).update({log:[...logOf(v),ts].slice(-500),status:"done"});return true}
+  catch{toast("Nepodarilo sa zapísať");return false}
+  finally{state.busy=false}
+}
+function logEntries(){return state.items.flatMap(v=>logOf(v).map(ts=>({ts,v}))).sort((a,b)=>b.ts-a.ts)}
+function weekStart(){const d=new Date();d.setHours(0,0,0,0);const wd=(d.getDay()+6)%7;return d.getTime()-wd*DAY}
+function monthStart(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).getTime()}
+function streak(entries){
+  const days=new Set(entries.map(e=>dayStart(e.ts)));let d=dayStart(Date.now());
+  if(!days.has(d))d=dayStart(d-DAY/2);let n=0;
+  while(days.has(d)){n++;d=dayStart(d-DAY/2)}
+  return n;
+}
+function renderLog(){
+  const all=logEntries();const ws=weekStart();
+  const wk=all.filter(e=>e.ts>=ws);const mo=all.filter(e=>e.ts>=monthStart());
+  const mins=wk.reduce((s,e)=>s+(+e.v.minutes||0),0);
+  const days=new Set(all.map(e=>dayStart(e.ts)));const today=dayStart(Date.now());
+  const strip=[...Array(14)].map((_,i)=>{const d=dayStart(today-(13-i)*DAY+DAY/2);return`<i class="${days.has(d)?"on":""}${d===today?" today":""}" title="${new Date(d).toLocaleDateString("sk-SK",{weekday:"short",day:"numeric",month:"numeric"})}${days.has(d)?" – cvičil":""}"></i>`}).join("");
+  let html=`<div class="tiles">
+    <div class="tile"><b>${wk.length}</b><span>tento týždeň</span></div>
+    <div class="tile"><b>${mins}</b><span>minút tento týždeň</span></div>
+    <div class="tile"><b>${mo.length}</b><span>tento mesiac</span></div>
+    <div class="tile"><b>${streak(all)}</b><span>dní v rade</span></div></div>
+  <div><div class="striplbl"><span>Posledných 14 dní</span><span>dnes</span></div><div class="strip">${strip}</div></div>`;
+  if(!all.length){html+=`<div class="empty"><strong>Denník je prázdny</strong>Po cvičení ťukni na karte videa „✓ Cvičil som“ alebo pri zostave „✓ Cvičil som celú zostavu“. Tu potom uvidíš, kedy a čo si cvičil.</div>`}
+  else{
+    const recent=all.filter(e=>e.ts>=today-29*DAY);const groups=new Map();
+    recent.forEach(e=>{const d=dayStart(e.ts);if(!groups.has(d))groups.set(d,[]);groups.get(d).push(e)});
+    html+=[...groups.entries()].map(([d,es])=>`<div class="day"><h3>${d===today?"Dnes":d===dayStart(today-DAY/2)?"Včera":new Date(d).toLocaleDateString("sk-SK",{weekday:"long",day:"numeric",month:"numeric"})}</h3>${es.map(e=>{
+      const key=e.v.id+"|"+e.ts;const conf=state.logDel===key;
+      return`<div class="entry"><time>${new Date(e.ts).toLocaleTimeString("sk-SK",{hour:"2-digit",minute:"2-digit"})}</time><div class="t">${esc(e.v.title)}<small>${esc(formsOf(e.v).join(", "))}${e.v.minutes?` · ${+e.v.minutes} min`:""}</small></div>${state.canWrite?`<button type="button" class="ib${conf?" confirm":""}" data-ldel="${esc(key)}" aria-label="Zmazať záznam">${conf?"Zmazať?":"×"}</button>`:""}</div>`}).join("")}</div>`).join("");
+    if(all.length>recent.length)html+=`<p class="sub">Staršie záznamy (${all.length-recent.length}) sa započítavajú do štatistík, v zozname sú len posledné 4 týždne.</p>`;
+  }
+  $("logView").innerHTML=html;
+}
+$("logView").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-ldel]");if(!b)return;const key=b.dataset.ldel;
+  if(state.logDel!==key){state.logDel=key;renderLog();return}
+  state.logDel="";const[id,ts]=key.split("|");const v=state.items.find(x=>x.id===id);if(!v)return;
+  try{const lg=logOf(v);const i=lg.indexOf(+ts);if(i>-1){lg.splice(i,1);await col.doc(id).update({log:lg})}toast("Záznam z denníka zmazaný")}catch{toast("Zmazanie zlyhalo")}
+});
+
+/* ---------- zostavy ---------- */
+function rtItems(r){return(r.items||[]).map(id=>state.items.find(v=>v.id===id)).filter(Boolean)}
+function renderRoutines(){
+  let html=state.canWrite?`<div class="newrt"><span class="gname">Nová zostava</span><div class="addcustom"><input id="rtName" type="text" maxlength="50" placeholder="Napr. Ranná rutina, Chrbát po práci" aria-label="Názov novej zostavy"><button type="button" class="btn primary" id="rtCreate">Vytvoriť</button></div><span class="hint" id="rtHint">Položky pridáš na karte videa tlačidlom „+ Zostava“.</span></div>`:"";
+  if(!state.routines.length)html+=`<div class="empty"><strong>Zatiaľ žiadne zostavy</strong>Zostava je tvoj vlastný sled videí, napr. rozcvička, cvičenie a strečing za sebou.</div>`;
+  html+=state.routines.map(r=>{
+    const its=rtItems(r);const mins=its.reduce((s,v)=>s+(+v.minutes||0),0);const lg=logOf(r);
+    const head=state.rtRename===r.id
+      ?`<div class="addcustom"><input id="rtRenameIn" type="text" maxlength="50" value="${esc(r.name)}" aria-label="Nový názov"><button type="button" class="btn primary" data-ract="saveName">Uložiť</button><button type="button" class="btn ghost" data-ract="cancelName">Zrušiť</button></div>`
+      :`<h2>${esc(r.name)}</h2>`;
+    return`<article class="card rt" data-rid="${esc(r.id)}">${head}
+      <div class="stats"><span><b>${its.length}</b> ${its.length===1?"položka":its.length>=2&&its.length<=4?"položky":"položiek"}</span>${mins?`<span>spolu <b>${mins}</b> min</span>`:""}${lg.length?`<span class="logged">Cvičená <b>${times(lg.length)}</b> · ${relDay(Math.max(...lg))}</span>`:""}</div>
+      ${its.length?`<ol>${its.map((v,i)=>`<li><span class="num">${i+1}</span><a href="${esc(safeUrl(v.url))}" target="_blank" rel="noopener">${esc(v.title)}</a>${v.minutes?`<span class="m">${+v.minutes} min</span>`:""}${state.canWrite?`<button type="button" class="ib" data-ract="up" data-i="${i}" aria-label="Posunúť vyššie" ${i===0?"disabled":""}>↑</button><button type="button" class="ib" data-ract="down" data-i="${i}" aria-label="Posunúť nižšie" ${i===its.length-1?"disabled":""}>↓</button><button type="button" class="ib" data-ract="remove" data-i="${i}" aria-label="Odobrať zo zostavy">×</button>`:""}</li>`).join("")}</ol>`
+        :`<p class="sub">Zostava je prázdna. V sekciách ťukni na karte videa „+ Zostava“.</p>`}
+      ${state.canWrite?`<div class="actions">${its.length?`<button type="button" class="btn okbtn" data-ract="did">✓ Cvičil som celú zostavu</button>`:""}<span class="spacer"></span><button type="button" class="btn ghost" data-ract="rename">Premenovať</button><button type="button" class="btn ghost${state.rtDel===r.id?" confirm":""}" data-ract="del">${state.rtDel===r.id?"Naozaj zmazať?":"Zmazať"}</button></div>`:""}
+    </article>`}).join("");
+  $("routinesView").innerHTML=html;
+}
+async function createRoutine(name,firstItem){
+  name=String(name||"").replace(/\s+/g," ").trim();
+  if(!name)return{err:"Napíš názov zostavy."};
+  if(state.routines.some(r=>norm(r.name)===norm(name)))return{err:`Zostava „${name}“ už existuje.`};
+  try{await rcol.add({name,items:firstItem?[firstItem]:[],log:[],created:Date.now()});return{ok:true,name}}
+  catch(e){return{err:e?.code==="quota_exceeded"?"Pamäť je plná.":"Zostavu sa nepodarilo vytvoriť."}}
+}
+$("routinesView").addEventListener("click",async e=>{
+  if(e.target.id==="rtCreate"){const r=await createRoutine($("rtName").value);const h=$("rtHint");
+    if(r.err){h.textContent=r.err;h.className="hint warn"}else{toast(`Zostava „${r.name}“ vytvorená`)}return}
+  const b=e.target.closest("[data-ract]");if(!b)return;
+  const rid=b.closest(".rt").dataset.rid;const r=state.routines.find(x=>x.id===rid);if(!r)return;
+  const a=b.dataset.ract;const ref=rcol.doc(rid);
+  const ids=rtItems(r).map(v=>v.id);const i=+b.dataset.i;
+  try{
+    if(a==="up"&&i>0){[ids[i-1],ids[i]]=[ids[i],ids[i-1]];await ref.update({items:ids})}
+    if(a==="down"&&i<ids.length-1){[ids[i+1],ids[i]]=[ids[i],ids[i+1]];await ref.update({items:ids})}
+    if(a==="remove"){ids.splice(i,1);await ref.update({items:ids})}
+    if(a==="rename"){state.rtRename=rid;state.rtDel="";renderRoutines();try{$("rtRenameIn").focus()}catch{}}
+    if(a==="cancelName"){state.rtRename="";renderRoutines()}
+    if(a==="saveName"){const n=$("rtRenameIn").value.replace(/\s+/g," ").trim();if(!n){toast("Názov nemôže byť prázdny");return}
+      if(state.routines.some(x=>x.id!==rid&&norm(x.name)===norm(n))){toast("Zostava s týmto názvom už existuje");return}
+      state.rtRename="";await ref.update({name:n});toast("Premenované")}
+    if(a==="del"){if(state.rtDel!==rid){state.rtDel=rid;renderRoutines();return}state.rtDel="";await ref.delete();toast(`Zostava „${r.name}“ zmazaná. Videá ostali v knižnici.`)}
+    if(a==="did"){if(state.busy)return;const ts=Date.now();
+      await ref.update({log:[...logOf(r),ts].slice(-500)});
+      for(const v of rtItems(r)){if(LOG_SECTIONS.has(secOf(v))){const fresh=state.items.find(x=>x.id===v.id)||v;await col.doc(v.id).update({log:[...logOf(fresh),ts].slice(-500),status:"done"})}}
+      toast("Zostava zapísaná do denníka ✓")}
+  }catch{toast("Nepodarilo sa uložiť")}
+});
+$("routinesView").addEventListener("keydown",e=>{if(e.key!=="Enter")return;
+  if(e.target.id==="rtName"){e.preventDefault();$("rtCreate").click()}
+  if(e.target.id==="rtRenameIn"){e.preventDefault();e.target.closest(".rt").querySelector('[data-ract="saveName"]').click()}});
+
+/* výber zostavy pre položku */
+function openPicker(v){state.pickItem=v.id;$("newRt").value="";$("pickHint").textContent="";$("pickScrim").hidden=false;renderPicker()}
+function renderPicker(){
+  const v=state.items.find(x=>x.id===state.pickItem);if(!v){closePicker();return}
+  $("pickItem").textContent=v.title;
+  $("pickList").innerHTML=state.routines.length?state.routines.map(r=>{const has=(r.items||[]).includes(v.id);return`<button type="button" class="pk" data-r="${esc(r.id)}" aria-pressed="${has}"><span>${esc(r.name)}</span><span class="ck">${has?"✓ v zostave":"+ pridať"}</span></button>`}).join("")
+    :`<p class="sub">Zatiaľ nemáš žiadnu zostavu. Vytvor prvú:</p>`;
+}
+function closePicker(){$("pickScrim").hidden=true;state.pickItem=null}
+$("pickList").addEventListener("click",async e=>{const b=e.target.closest(".pk");if(!b)return;
+  const r=state.routines.find(x=>x.id===b.dataset.r);if(!r)return;const items=[...(r.items||[])];const i=items.indexOf(state.pickItem);
+  if(i>-1)items.splice(i,1);else items.push(state.pickItem);
+  try{await rcol.doc(r.id).update({items});}catch{toast("Nepodarilo sa uložiť")}
+});
+$("newRtBtn").onclick=async()=>{const res=await createRoutine($("newRt").value,state.pickItem);
+  if(res.err){$("pickHint").textContent=res.err;$("pickHint").className="hint warn"}else{$("newRt").value="";$("pickHint").textContent=`Vytvorené a pridané do „${res.name}“`;$("pickHint").className="hint ok"}};
+$("newRt").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("newRtBtn").click()}});
+$("pickClose").onclick=closePicker;
+$("pickScrim").addEventListener("click",e=>{if(e.target===$("pickScrim"))closePicker()});
+
+/* ---------- Čo dnes? ---------- */
+function pickToday(){
+  const pool=filtered();if(!pool.length)return null;
+  const recent=Date.now()-2*DAY;
+  let cand=pool.filter(v=>v.id!==state.lastPick&&!logOf(v).some(t=>t>=recent));
+  if(!cand.length)cand=pool.filter(v=>v.id!==state.lastPick);
+  if(!cand.length)cand=pool;
+  return cand[Math.floor(Math.random()*cand.length)];
+}
+function showToday(){
+  const v=pickToday();
+  if(!v){toast("Pre zvolené filtre tu nič nie je");return}
+  state.lastPick=v.id;
+  const f=[SEC[state.sec].name,state.cat,state.part,state.len?$("fLen").selectedOptions[0].text:""].filter(Boolean).join(" · ");
+  $("todaySub").textContent=`Náhodný výber z ${filtered().length} (${f})`;
+  $("todayAgain").hidden=filtered().length<2;
+  $("todayBody").innerHTML=card(v);$("todayScrim").hidden=false;
+}
+function refreshToday(){const v=state.items.find(x=>x.id===state.lastPick);if(v)$("todayBody").innerHTML=card(v);else closeToday()}
+function closeToday(){$("todayScrim").hidden=true}
+$("todayBtn").onclick=showToday;$("todayAgain").onclick=showToday;$("todayClose").onclick=closeToday;
+$("todayScrim").addEventListener("click",e=>{if(e.target===$("todayScrim"))closeToday()});
+
+let tt;function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2400)}
+
+/* ---------- záloha ---------- */
+function bkInfo(){
+  let last="";try{last=localStorage.getItem("kc_last_backup")||""}catch{}
+  $("bkInfo").textContent=`V knižnici: ${Store.count()} záznamov. `+(last?`Posledná záloha: ${new Date(+last).toLocaleDateString("sk-SK")}.`:"Zálohu si ešte nesťahoval.");
+}
+function openBackup(){$("bkHint").textContent="";$("bkHint").className="hint";bkInfo();$("bkScrim").hidden=false}
+function closeBackup(){$("bkScrim").hidden=true}
+$("menuBtn").onclick=openBackup;$("bkClose").onclick=closeBackup;
+$("bkScrim").addEventListener("click",e=>{if(e.target===$("bkScrim"))closeBackup()});
+$("bkExport").onclick=()=>{
+  const blob=new Blob([JSON.stringify(Store.exportData(),null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=`kniznica-cviceni-zaloha-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  try{localStorage.setItem("kc_last_backup",String(Date.now()))}catch{}
+  bkInfo();$("bkHint").textContent="Záloha sa stiahla do priečinka Stiahnuté (Download).";$("bkHint").className="hint ok";
+};
+$("bkImportBtn").onclick=()=>$("bkFile").click();
+$("bkFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const obj=JSON.parse(await f.text());
+    const n=Object.keys((obj&&obj.data?obj.data:obj)?.videos||{}).length;
+    if(!confirm(`Obnoviť zo zálohy ${n} záznamov? Súčasný obsah knižnice v tomto telefóne sa nahradí.`))return;
+    Store.importData(obj);bkInfo();
+    $("bkHint").textContent=`Obnovené: ${n} záznamov.`;$("bkHint").className="hint ok";
+  }catch(err){$("bkHint").textContent=err?.code==="quota_exceeded"?"Pamäť je plná.":(err?.message&&/záloha/.test(err.message)?err.message:"Súbor sa nepodarilo načítať.");$("bkHint").className="hint warn"}
+});
+
+/* ---------- formulár ---------- */
+function openForm(v){
+  state.editing=v||null;state.confirmDel=false;state.pendingDel="";
+  $("formTitle").textContent=v?"Upraviť záznam":"Nový záznam";
+  $("iUrl").value=v?.url||"";$("iTitle").value=v?.title||"";$("iAuthor").value=v?.author||"";
+  $("iPlat").value=v?.platform||"yt";$("iLevel").value=v?.level||LEVELS[0];
+  $("iSec").value=v?secOf(v):state.sec;
+  $("iStatus").value=v?(v.status||""):"later";
+  $("iMin").value=v?.minutes||"";$("iRate").value=v?.rating||0;$("iNote").value=v?.note||"";
+  document.querySelectorAll("#iParts .chip").forEach(c=>c.setAttribute("aria-pressed",!!(v?.parts||[]).includes(c.dataset.p)));
+  renderFormCats(v?formsOf(v):(state.cat?[state.cat]:[]));
+  $("delBtn").hidden=!v;$("delBtn").textContent="Zmazať";$("formErr").textContent="";
+  $("urlHint").textContent=v?"":"Vlož odkaz alebo celý text skopírovaný cez „Zdieľať“.";$("urlHint").className="hint";
+  $("scrim").hidden=false;try{$(v?"iTitle":"iUrl").focus({preventScroll:true})}catch{}
+}
+function cleanUrl(u){
+  try{const x=new URL(u);["si","feature","utm_source","utm_medium","utm_campaign","utm_content","igsh","igshid","mibextid","rdid","share_url","fbclid","_r","_t","is_from_webapp","sender_device","context"].forEach(k=>x.searchParams.delete(k));
+    let s=x.href;if(s.endsWith("?"))s=s.slice(0,-1);return s}catch{return u}
+}
+function parseShared(text){
+  text=String(text||"").trim();const m=text.match(/https?:\/\/[^\s<>"']+/i);
+  if(!m)return null;
+  const url=cleanUrl(m[0].replace(/[).,;!]+$/,""));
+  let title=(text.slice(0,m.index)+" "+text.slice(m.index+m[0].length)).replace(/https?:\/\/\S+/gi," ").replace(/\s+/g," ").replace(/^[\s\-–—:|"„“]+|[\s\-–—:|"„“]+$/g,"").trim();
+  if(title.length<3)title="";
+  let author="";const am=url.match(/(?:youtube\.com|tiktok\.com|instagram\.com)\/@?([A-Za-z0-9._-]{2,})/i);
+  if(am&&!/^(watch|shorts|reel|reels|p|video|live|results|playlist|embed|channel|tv|stories)$/i.test(am[1])&&/@/.test(url))author="@"+am[1];
+  else if(/instagram\.com\/(?!reel|reels|p|tv|stories)([A-Za-z0-9._]{2,})/i.test(url))author="@"+url.match(/instagram\.com\/([A-Za-z0-9._]{2,})/i)[1];
+  return{url,title,author,platform:detectPlat(url)};
+}
+function applyShared(){
+  if(state.editing)return;
+  const p=parseShared($("iUrl").value);const h=$("urlHint");
+  if(!p){if($("iUrl").value.trim()){h.textContent="V texte nie je odkaz. Musí začínať https://";h.className="hint warn"}return}
+  $("iUrl").value=p.url;$("iPlat").value=p.platform;
+  if((p.platform==="sp"||p.platform==="ap")&&$("iSec").value==="cvicenie"){$("iSec").value=p.platform==="ap"?"vedomosti":"hudba";renderFormCats(p.platform==="ap"?["Podcast"]:[])}
+  if(p.title&&!$("iTitle").value.trim())$("iTitle").value=p.title;
+  if(p.author&&!$("iAuthor").value.trim())$("iAuthor").value=p.author;
+  const dup=state.items.find(v=>cleanUrl(v.url)===p.url);
+  if(dup){h.textContent=`Toto už máš uložené: „${dup.title}“ (${SEC[secOf(dup)].name})`;h.className="hint warn"}
+  else{h.textContent=`Rozpoznané: ${PLATS[p.platform]}`+(p.title?" · názov doplnený":"");h.className="hint ok"}
+  if(!$("iTitle").value.trim())$("iTitle").focus();
+}
+function closeForm(){$("scrim").hidden=true;state.editing=null;state.pendingDel=""}
+$("addBtn").onclick=()=>openForm();
+$("cancelBtn").onclick=closeForm;
+$("scrim").addEventListener("click",e=>{if(e.target===$("scrim"))closeForm()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;
+  if(!$("bkScrim").hidden)closeBackup();else if(!$("pickScrim").hidden)closePicker();else if(!$("scrim").hidden)closeForm();else if(!$("todayScrim").hidden)closeToday()});
+$("iUrl").addEventListener("paste",()=>setTimeout(applyShared,0));
+$("iUrl").addEventListener("change",applyShared);
+
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();if(!col)return;
+  if(!state.editing&&!/^https?:\/\/\S+$/i.test($("iUrl").value.trim()))applyShared();
+  const url=$("iUrl").value.trim(),title=$("iTitle").value.trim();
+  if(!/^https?:\/\//i.test(url)){$("formErr").textContent="Vlož celý odkaz začínajúci https://";return}
+  if(!title){$("formErr").textContent="Doplň názov.";return}
+  const section=$("iSec").value;const s=SEC[section];
+  const forms=[...document.querySelectorAll("#iForms .chip[aria-pressed=true]")].map(c=>c.dataset.f);
+  if(!forms.length){$("formErr").textContent=`Vyber aspoň jednu možnosť v časti „${s.label}“.`;return}
+  let author=$("iAuthor").value.trim();const same=state.items.find(v=>authorKey(v.author)===authorKey(author));if(author&&same)author=same.author.trim();
+  const data={url,title,author,platform:$("iPlat").value,section,forms,status:$("iStatus").value,
+    minutes:+$("iMin").value||0,rating:+$("iRate").value||0,note:$("iNote").value.trim(),
+    level:s.body?$("iLevel").value:"",
+    parts:s.body?[...document.querySelectorAll("#iParts .chip[aria-pressed=true]")].map(c=>c.dataset.p):[]};
+  $("saveBtn").disabled=true;
+  try{
+    if(state.editing){await col.doc(state.editing.id).update({...data,example:false})}
+    else{await col.add({...data,fav:false,example:false,created:Date.now()})}
+    const moved=section!==state.sec;
+    closeForm();toast(moved?`Uložené do sekcie ${s.name}`:"Uložené");
+  }catch(err){$("formErr").textContent=err?.code==="quota_exceeded"?"Pamäť je plná, zmaž niektoré záznamy.":"Uloženie zlyhalo. Skús to znova."}
+  finally{$("saveBtn").disabled=false}
+});
+$("delBtn").onclick=async()=>{
+  if(!state.confirmDel){state.confirmDel=true;$("delBtn").textContent="Naozaj zmazať?";return}
+  try{await col.doc(state.editing.id).delete();closeForm();toast("Zmazané")}catch{$("formErr").textContent="Zmazanie zlyhalo."}
+};
+
+render();
+
+/* ---------- štart ---------- */
+db=Store;col=db.collection("videos");settingsRef=db.doc("settings/custom");rcol=db.collection("routines");
+rcol.orderBy("created","asc").onSnapshot(s=>{state.routines=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+settingsRef.onSnapshot(s=>{const d=s.exists?s.data():null;state.custom=(d&&d.cats&&typeof d.cats==="object")?d.cats:{};render();if(!$("scrim").hidden)renderFormCats()});
+col.orderBy("created","desc").onSnapshot(s=>{state.items=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+try{navigator.storage?.persist?.()}catch{}
+
+/* zdieľanie z YouTube / Facebooku / Instagramu priamo do aplikácie */
+(()=>{
+  const sp=new URLSearchParams(location.search);
+  if(!(sp.has("text")||sp.has("url")||sp.has("title")))return;
+  const parts=[sp.get("title"),sp.get("text"),sp.get("url")].filter(Boolean);
+  // ak je odkaz aj v texte, nechaj ho len raz
+  const seen=new Set();const shared=parts.filter(p=>{const k=p.trim();if(seen.has(k))return false;seen.add(k);return true}).join(" ");
+  history.replaceState(null,"",location.pathname);
+  state.view="sec";render();
+  openForm();$("iUrl").value=shared;applyShared();
+})();
+
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
